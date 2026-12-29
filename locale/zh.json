@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "会话目录",
-    "description": "在右侧栏按轮次浏览完整会话，支持搜索、倒序与点击跳转。",
+    "description": "在右侧栏按轮次速览完整会话，支持后续收起、搜索、排序与定位。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

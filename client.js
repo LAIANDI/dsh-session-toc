@@ -9,7 +9,7 @@ window.__ModuleLoader__.load({
 
     const zh = {
       title: '会话目录',
-      description: '按轮次浏览完整会话，支持搜索、倒序和点击定位',
+      description: '按轮次速览会话，支持搜索、排序与定位',
       searchPlaceholder: '搜索问题、回答或轮次…',
       searchLabel: '筛选会话目录',
       clearSearch: '清除搜索',
@@ -29,11 +29,15 @@ window.__ModuleLoader__.load({
       locatedSuffix: ' 轮',
       locatedOne: '已定位到原文',
       failed: '未能定位。请稍后重试，或先在对话中打开对应轮次。',
-      rowLabel: '第 {turn} 轮，跳到原文',
+      rowLabel: '第 {turn} 轮，跳到原文：{prompt}',
+      followUpRowLabel: '跳到后续记录：{preview}',
+      expandGroup: '展开 {count} 条后续记录',
+      collapseGroup: '收起 {count} 条后续记录',
+      followUpsLabel: '第 {turn} 轮之后的后续记录',
     }
     const en = {
       title: 'Session TOC',
-      description: 'Browse every turn, search, reorder, and jump to the original text',
+      description: 'Every turn at a glance. Search, sort, or jump.',
       searchPlaceholder: 'Search questions, answers, or turns…',
       searchLabel: 'Filter session table of contents',
       clearSearch: 'Clear search',
@@ -53,7 +57,11 @@ window.__ModuleLoader__.load({
       locatedSuffix: '',
       locatedOne: 'Original text located',
       failed: 'Could not locate that turn. Try again, or open it in the conversation first.',
-      rowLabel: 'Turn {turn}, jump to original text',
+      rowLabel: 'Turn {turn}, jump to original text: {prompt}',
+      followUpRowLabel: 'Jump to follow-up: {preview}',
+      expandGroup: 'Show {count} follow-ups',
+      collapseGroup: 'Hide {count} follow-ups',
+      followUpsLabel: 'Follow-ups after turn {turn}',
     }
     const dictionaries = { zh, en, ja: en, es: en, fr: en, de: en, ru: en, pt: en }
 
@@ -67,6 +75,8 @@ window.__ModuleLoader__.load({
   --dstoc-line: var(--dsw-alias-border-l3, rgba(127, 127, 127, .22));
   --dstoc-surface: var(--dsw-alias-bg-layer-1, rgba(127, 127, 127, .06));
   --dstoc-hover: var(--dsw-alias-interactive-bg-hover, rgba(127, 127, 127, .1));
+  --dstoc-card: color-mix(in srgb, var(--dstoc-surface) 78%, transparent);
+  --dstoc-ring: color-mix(in srgb, var(--dstoc-accent) 18%, transparent);
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -80,44 +90,52 @@ window.__ModuleLoader__.load({
   background: transparent;
 }
 .dstoc *, .dstoc *::before, .dstoc *::after { box-sizing: border-box; }
-.dstoc-header { padding: 17px 15px 11px; }
-.dstoc-heading { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.dstoc-header { padding: 18px 16px 13px; }
+.dstoc-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .dstoc-mark {
-  display: grid; place-items: center; flex: none; width: 30px; height: 30px;
-  color: var(--dstoc-accent); background: var(--dstoc-tint); border-radius: 9px;
+  display: grid; place-items: center; flex: none; width: 34px; height: 34px;
+  color: var(--dstoc-accent); border-radius: 11px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--dstoc-accent) 20%, transparent), color-mix(in srgb, var(--dstoc-accent) 7%, transparent));
+  box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--dstoc-accent) 20%, transparent), 0 3px 9px color-mix(in srgb, var(--dstoc-accent) 13%, transparent);
 }
-.dstoc-title { margin: 0; font-size: 15px; font-weight: 650; line-height: 1.4; letter-spacing: .01em; }
-.dstoc-subtitle { margin: 8px 0 0 39px; color: var(--dstoc-quiet); font-size: 11px; line-height: 1.5; }
-.dstoc-toolbar { display: flex; flex-direction: column; gap: 7px; padding: 0 12px 9px; }
+.dstoc-title { margin: 0; font-size: 16px; font-weight: 650; line-height: 1.4; letter-spacing: .01em; }
+.dstoc-subtitle { margin: 6px 0 0 44px; color: var(--dstoc-soft); font-size: 11px; line-height: 1.55; letter-spacing: .01em; }
+.dstoc-toolbar { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 11px; }
 .dstoc-searchWrap { position: relative; display: flex; align-items: center; }
-.dstoc-searchIcon { position: absolute; left: 10px; display: flex; color: var(--dstoc-quiet); pointer-events: none; }
+.dstoc-searchIcon { position: absolute; left: 11px; display: flex; color: var(--dstoc-quiet); pointer-events: none; transition: color .15s ease; }
+.dstoc-searchWrap:focus-within .dstoc-searchIcon { color: var(--dstoc-accent); }
 .dstoc-search {
-  width: 100%; height: 35px; margin: 0; padding: 0 34px 0 32px;
-  color: var(--dstoc-ink); background: var(--dstoc-surface);
-  border: .5px solid var(--dstoc-line); border-radius: 10px;
-  outline: none; font: inherit; font-size: 12px; line-height: 35px;
-  transition: border-color .15s ease, box-shadow .15s ease;
+  width: 100%; height: 38px; margin: 0; padding: 0 34px 0 33px;
+  color: var(--dstoc-ink); background: var(--dstoc-card);
+  border: .5px solid var(--dstoc-line); border-radius: 12px;
+  outline: none; font: inherit; font-size: 12px; line-height: 38px;
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--dstoc-ink) 3%, transparent);
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
 }
-.dstoc-search::placeholder { color: var(--dstoc-quiet); opacity: .9; }
-.dstoc-search:focus { border-color: var(--dstoc-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dstoc-accent) 16%, transparent); }
+.dstoc-search::placeholder { color: var(--dstoc-soft); opacity: 1; }
+.dstoc-search:focus { background: var(--dstoc-surface); border-color: color-mix(in srgb, var(--dstoc-accent) 72%, transparent); box-shadow: 0 0 0 3px var(--dstoc-ring); }
 .dstoc-clear {
   position: absolute; right: 5px; display: grid; place-items: center;
   width: 25px; height: 25px; padding: 0; color: var(--dstoc-quiet);
-  background: transparent; border: 0; border-radius: 7px; cursor: pointer;
+  background: transparent; border: 0; border-radius: 8px; cursor: pointer;
+  transition: color .13s ease, background-color .13s ease;
 }
 .dstoc-clear:hover { color: var(--dstoc-ink); background: var(--dstoc-hover); }
-.dstoc-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 25px; padding: 0 3px; }
-.dstoc-count { color: var(--dstoc-soft); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dstoc-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 27px; padding: 0 3px; }
+.dstoc-count { display: inline-flex; align-items: center; gap: 6px; color: var(--dstoc-soft); font-size: 11px; font-weight: 500; letter-spacing: .015em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dstoc-count::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--dstoc-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dstoc-accent) 11%, transparent); }
+.dstoc-count:empty::before { display: none; }
 .dstoc-sort {
-  display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px;
-  color: var(--dstoc-soft); font: inherit; font-size: 11px; line-height: 1.5;
-  background: transparent; border: 0; border-radius: 6px; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px;
+  color: var(--dstoc-soft); font: inherit; font-size: 11px; font-weight: 500; line-height: 1.45;
+  background: var(--dstoc-card); border: .5px solid color-mix(in srgb, var(--dstoc-line) 76%, transparent); border-radius: 8px; cursor: pointer; white-space: nowrap;
+  transition: color .13s ease, background-color .13s ease, border-color .13s ease;
 }
-.dstoc-sort:hover { color: var(--dstoc-ink); background: var(--dstoc-hover); }
+.dstoc-sort:hover { color: var(--dstoc-accent); background: var(--dstoc-tint); border-color: color-mix(in srgb, var(--dstoc-accent) 24%, transparent); }
 .dstoc-list {
   position: relative;
-  display: flex; flex-direction: column; gap: 3px; flex: 1 1 auto; min-height: 0;
-  margin: 0; padding: 1px 8px 12px; overflow-x: hidden; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 5px; flex: 1 1 auto; min-height: 0;
+  margin: 0; padding: 1px 10px 14px; overflow-x: hidden; overflow-y: auto;
   list-style: none; overscroll-behavior: contain;
   scrollbar-width: thin; scrollbar-color: var(--dsw-alias-scrollbar-bg-l2, rgba(127,127,127,.3)) transparent;
 }
@@ -125,40 +143,79 @@ window.__ModuleLoader__.load({
 .dstoc-list::-webkit-scrollbar-thumb { background: var(--dsw-alias-scrollbar-bg-l2, rgba(127,127,127,.3)); border-radius: 6px; }
 .dstoc-list::-webkit-scrollbar-track { background: transparent; }
 .dstoc-item {
-  display: block; flex: none; width: 100%; margin: 0; padding: 9px 9px 10px;
+  position: relative; display: block; flex: none; width: 100%; margin: 0; padding: 9px 11px;
   color: inherit; font: inherit; text-align: left; appearance: none; cursor: pointer;
-  background: transparent; border: .5px solid transparent; border-radius: 10px;
-  content-visibility: auto; contain-intrinsic-size: auto 72px;
-  transition: background-color .13s ease, border-color .13s ease, opacity .13s ease;
+  overflow: hidden; background: var(--dstoc-card); border: .5px solid color-mix(in srgb, var(--dstoc-line) 74%, transparent); border-radius: 12px;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--dstoc-ink) 2%, transparent);
+  content-visibility: auto; contain-intrinsic-size: auto 74px;
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease, opacity .13s ease;
 }
-.dstoc-item:hover { background: var(--dstoc-hover); }
+.dstoc-item::before {
+  content: ''; position: absolute; left: 0; top: 13px; bottom: 13px; width: 3px; border-radius: 0 4px 4px 0;
+  background: var(--dstoc-accent); opacity: 0; transform: scaleY(.35); transition: opacity .18s ease, transform .18s ease;
+}
+.dstoc-item:hover { background: color-mix(in srgb, var(--dstoc-accent) 4%, var(--dstoc-surface)); border-color: color-mix(in srgb, var(--dstoc-accent) 22%, var(--dstoc-line)); transform: translateY(-1px); }
 .dstoc-item:focus-visible { outline: 2px solid var(--dstoc-accent); outline-offset: -2px; }
-.dstoc-item[aria-current="location"] { background: var(--dstoc-tint); border-color: color-mix(in srgb, var(--dstoc-accent) 24%, transparent); }
-.dstoc-item[aria-current="location"]:hover { background: color-mix(in srgb, var(--dstoc-accent) 14%, transparent); }
+.dstoc-item[aria-current="location"] { background: color-mix(in srgb, var(--dstoc-accent) 8%, var(--dstoc-surface)); border-color: color-mix(in srgb, var(--dstoc-accent) 32%, transparent); box-shadow: 0 3px 10px color-mix(in srgb, var(--dstoc-accent) 11%, transparent); }
+.dstoc-item[aria-current="location"]::before { opacity: 1; transform: scaleY(1); }
+.dstoc-item[aria-current="location"]:hover { background: color-mix(in srgb, var(--dstoc-accent) 11%, var(--dstoc-surface)); }
 .dstoc-itemBusy { opacity: .58; cursor: progress; }
-.dstoc-itemTop { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
-.dstoc-turn {
-  flex: none; min-width: 31px; margin-top: 1px; padding: 1px 5px;
-  color: var(--dstoc-soft); font-size: 10px; font-weight: 650; line-height: 1.55;
-  text-align: center; font-variant-numeric: tabular-nums;
-  background: var(--dstoc-surface); border: .5px solid var(--dstoc-line); border-radius: 6px;
+.dstoc-itemContext { opacity: .68; }
+.dstoc-itemContext:hover { opacity: 1; }
+.dstoc-row { position: relative; }
+.dstoc-toggle {
+  position: absolute; right: 6px; bottom: 5px; z-index: 1;
+  display: inline-flex; align-items: center; gap: 2px; height: 22px; padding: 0 5px 0 6px;
+  color: var(--dstoc-soft); font: inherit; font-size: 10px; font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--dstoc-surface) 88%, transparent);
+  border: .5px solid color-mix(in srgb, var(--dstoc-line) 82%, transparent); border-radius: 7px; cursor: pointer;
+  transition: color .13s ease, background-color .13s ease, border-color .13s ease;
 }
-.dstoc-item[aria-current="location"] .dstoc-turn { color: var(--dstoc-accent); border-color: color-mix(in srgb, var(--dstoc-accent) 26%, transparent); }
+.dstoc-toggle:hover, .dstoc-toggle[aria-expanded="true"] { color: var(--dstoc-accent); background: var(--dstoc-tint); border-color: color-mix(in srgb, var(--dstoc-accent) 24%, transparent); }
+.dstoc-toggle:focus-visible { outline: 2px solid var(--dstoc-accent); outline-offset: 2px; }
+.dstoc-toggle svg { transition: transform .16s ease; }
+.dstoc-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.dstoc-groupActive > .dstoc-row > .dstoc-toggle { color: var(--dstoc-accent); background: var(--dstoc-tint); border-color: color-mix(in srgb, var(--dstoc-accent) 24%, transparent); }
+.dstoc-itemHasChildren .dstoc-answer { padding-right: 38px; }
+.dstoc-children {
+  display: flex; flex-direction: column; gap: 4px; margin: 5px 0 1px 10px; padding: 1px 0 1px 8px;
+  list-style: none; border-left: 1.5px solid color-mix(in srgb, var(--dstoc-accent) 25%, var(--dstoc-line));
+  animation: dstoc-reveal .16s ease-out both;
+}
+.dstoc-children > li { min-width: 0; }
+.dstoc-itemChild {
+  padding: 7px 8px; border-radius: 10px; background: color-mix(in srgb, var(--dstoc-surface) 52%, transparent);
+  border-color: color-mix(in srgb, var(--dstoc-line) 62%, transparent); box-shadow: none;
+}
+.dstoc-itemChild:hover { background: color-mix(in srgb, var(--dstoc-accent) 4%, var(--dstoc-surface)); transform: none; }
+.dstoc-itemChild .dstoc-answer { margin: 0; padding-right: 0; font-size: 11px; line-height: 1.5; }
+.dstoc-itemTop { display: flex; align-items: flex-start; gap: 9px; min-width: 0; }
+.dstoc-turn {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  min-width: 26px; height: 23px; margin-top: 0; padding: 0 6px;
+  color: var(--dstoc-soft); font-size: 11px; font-weight: 650; line-height: 1; letter-spacing: .01em;
+  text-align: center; font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--dstoc-ink) 5%, transparent);
+  border: .5px solid color-mix(in srgb, var(--dstoc-line) 84%, transparent); border-radius: 8px;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+.dstoc-item[aria-current="location"] .dstoc-turn { color: var(--dstoc-ink); font-weight: 700; background: color-mix(in srgb, var(--dstoc-accent) 13%, transparent); border-color: color-mix(in srgb, var(--dstoc-accent) 22%, transparent); }
 .dstoc-prompt {
   flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--dstoc-ink);
-  font-size: 12.5px; font-weight: 550; line-height: 1.55; overflow-wrap: anywhere;
+  font-size: 13px; font-weight: 600; line-height: 1.55; letter-spacing: .003em; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
 }
 .dstoc-answer {
-  margin: 4px 0 0 39px; overflow: hidden; color: var(--dstoc-soft);
-  font-size: 11.5px; font-weight: 400; line-height: 1.6; overflow-wrap: anywhere;
+  margin: 2px 0 0 35px; overflow: hidden; color: var(--dstoc-soft);
+  font-size: 11.5px; font-weight: 400; line-height: 1.55; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
 }
-.dstoc-answerPending { color: var(--dstoc-quiet); font-style: italic; }
-.dstoc-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 18px; color: var(--dstoc-quiet); text-align: center; font-size: 12px; line-height: 1.7; }
-.dstoc-emptyMark { opacity: .55; }
-.dstoc-link { padding: 4px 9px; color: var(--dstoc-accent); font: inherit; font-size: 12px; background: var(--dstoc-tint); border: 0; border-radius: 7px; cursor: pointer; }
-.dstoc-footer { flex: none; margin: 0 12px; padding: 8px 2px 10px; color: var(--dstoc-quiet); font-size: 10.5px; line-height: 1.5; border-top: .5px solid var(--dstoc-line); }
+.dstoc-answerPending { color: var(--dstoc-soft); font-style: italic; opacity: 1; }
+.dstoc-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 18px; color: var(--dstoc-soft); text-align: center; font-size: 12px; line-height: 1.7; }
+.dstoc-emptyMark { display: grid; place-items: center; width: 54px; height: 54px; color: var(--dstoc-accent); background: var(--dstoc-tint); border-radius: 18px; }
+.dstoc-link { padding: 5px 11px; color: var(--dstoc-accent); font: inherit; font-size: 12px; font-weight: 500; background: var(--dstoc-tint); border: 0; border-radius: 8px; cursor: pointer; transition: background-color .13s ease; }
+.dstoc-link:hover { background: color-mix(in srgb, var(--dstoc-accent) 16%, transparent); }
+.dstoc-footer { flex: none; margin: 0 12px 10px; padding: 8px 10px; color: var(--dstoc-soft); font-size: 10.5px; line-height: 1.5; text-align: center; background: color-mix(in srgb, var(--dstoc-surface) 65%, transparent); border: .5px solid color-mix(in srgb, var(--dstoc-line) 70%, transparent); border-radius: 10px; }
 .dstoc-status { color: var(--dstoc-soft); }
 .dstoc-statusError { color: var(--dsw-alias-state-error-primary, #d9534f); }
 @keyframes dstoc-glow {
@@ -166,9 +223,12 @@ window.__ModuleLoader__.load({
   55% { box-shadow: 0 0 0 2px var(--dsw-alias-state-business-primary, #4d7cff), 0 0 16px transparent; background-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4d7cff) 7%, transparent); }
   100% { box-shadow: 0 0 0 2px transparent, 0 0 0 transparent; background-color: transparent; }
 }
+@keyframes dstoc-reveal { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 .${HIT} { animation: dstoc-glow 1.65s ease-out both !important; border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) {
-  .dstoc-search, .dstoc-item { transition: none; }
+  .dstoc-search, .dstoc-item, .dstoc-item::before, .dstoc-turn, .dstoc-sort, .dstoc-clear, .dstoc-link, .dstoc-searchIcon, .dstoc-toggle, .dstoc-toggle svg { transition: none; }
+  .dstoc-item:hover { transform: none; }
+  .dstoc-children { animation: none; }
   .${HIT} { animation-duration: .01ms !important; }
 }
 `
@@ -305,6 +365,54 @@ window.__ModuleLoader__.load({
 
     const host = { ctx: null }
 
+    const outlineTitle = entry => String(entry.prompt || '').trim()
+
+    function outlineMatches(entry, index, needle) {
+      return String(entry.prompt || '').toLocaleLowerCase().includes(needle)
+        || String(entry.response || '').toLocaleLowerCase().includes(needle)
+        || String(entry.turn).includes(needle)
+        || ('#' + entry.turn).includes(needle)
+        || (index + 1).toString() === needle
+    }
+
+    /**
+     * DSH can continue a turn without a new prompt. Keep those follow-ups under
+     * the latest preceding prompt in the full outline, before applying search.
+     */
+    function outlineGroups(list, needle, sort) {
+      const byOrder = (a, b) => sort === 'asc' ? a.index - b.index : b.index - a.index
+      const tree = []
+      let parent = null
+      list.forEach((entry, index) => {
+        const item = { entry, index }
+        if (outlineTitle(entry) !== '') {
+          parent = { parent: item, children: [] }
+          tree.push(parent)
+        } else if (parent !== null) {
+          parent.children.push(item)
+        } else {
+          // A leading prompt-less entry has no earlier conversation to belong to.
+          tree.push({ parent: item, children: [] })
+        }
+      })
+
+      let shown = 0
+      const groups = []
+      for (const group of tree) {
+        let { children } = group
+        let parentMatched = true
+        if (needle !== '') {
+          parentMatched = outlineMatches(group.parent.entry, group.parent.index, needle)
+          children = group.children.filter(item => outlineMatches(item.entry, item.index, needle))
+          if (!parentMatched && children.length === 0) continue
+          shown += Number(parentMatched) + children.length
+        }
+        groups.push({ parent: group.parent, parentMatched, children: children.slice().sort(byOrder) })
+      }
+      groups.sort((a, b) => byOrder(a.parent, b.parent))
+      return { groups, matched: needle === '' ? list.length : shown }
+    }
+
     function SessionTocBody(props) {
       const outline = props.useProjection('turnOutline')
       const list = Array.isArray(outline) ? outline : []
@@ -315,6 +423,7 @@ window.__ModuleLoader__.load({
       const [jumping, setJumping] = React.useState(null)
       const [notice, setNotice] = React.useState('')
       const [failed, setFailed] = React.useState(false)
+      const [expandedTurns, setExpandedTurns] = React.useState([])
       const listRef = React.useRef(null)
       const outlineRef = React.useRef(list)
       const timers = React.useRef(new Set())
@@ -366,30 +475,36 @@ window.__ModuleLoader__.load({
         return () => clearInterval(timer)
       }, [])
 
-      const entries = React.useMemo(() => {
-        const needle = query.trim().toLocaleLowerCase()
-        return list.map((entry, index) => ({ entry, index })).filter(({ entry, index }) => {
-          if (needle === '') return true
-          return String(entry.prompt || '').toLocaleLowerCase().includes(needle)
-            || String(entry.response || '').toLocaleLowerCase().includes(needle)
-            || String(entry.turn).includes(needle)
-            || ('#' + entry.turn).includes(needle)
-            || (index + 1).toString() === needle
-        }).sort((a, b) => sort === 'asc' ? a.index - b.index : b.index - a.index)
-      }, [list, query, sort])
+      const needle = query.trim().toLocaleLowerCase()
+      const listing = React.useMemo(() => outlineGroups(list, needle, sort), [list, needle, sort])
+      const toggleGroup = turn => setExpandedTurns(current =>
+        current.includes(turn) ? current.filter(value => value !== turn) : current.concat(turn))
 
       React.useEffect(() => {
         if (activeTurn === null) return
         const listEl = listRef.current
         if (!listEl) return
+        let ownerTurn = activeTurn
+        const activeIndex = list.findIndex(item => item.turn === activeTurn)
+        if (activeIndex >= 0 && outlineTitle(list[activeIndex]) === '') {
+          for (let index = activeIndex - 1; index >= 0; index--) {
+            if (outlineTitle(list[index]) !== '') { ownerTurn = list[index].turn; break }
+          }
+        }
+        // A folded follow-up is represented by its parent; unfold only on request.
         const el = listEl.querySelector('[data-toc-turn="' + activeTurn + '"]')
+          || listEl.querySelector('[data-toc-turn="' + ownerTurn + '"]')
         if (!el) return
         // Scroll only this outline, never shared conversation scrollports.
-        const top = el.offsetTop
-        const bottom = top + el.offsetHeight
+        const listBounds = listEl.getBoundingClientRect()
+        const bounds = el.getBoundingClientRect()
+        const top = listEl.scrollTop + bounds.top - listBounds.top
+        const bottom = top + bounds.height
         if (top < listEl.scrollTop) listEl.scrollTop = top
         else if (bottom > listEl.scrollTop + listEl.clientHeight) listEl.scrollTop = bottom - listEl.clientHeight
-      }, [activeTurn, sort, query, list.length])
+      // Folding is a manual change to the sidebar itself. Keep its scrollport
+      // where the reader left it; only a real navigation/filter change moves it.
+      }, [activeTurn, sort, query, list])
 
       const jump = async ({ entry, index }) => {
         if (jumpingRef.current !== null) return
@@ -417,7 +532,7 @@ window.__ModuleLoader__.load({
 
       const loaded = Array.isArray(outline)
       const countText = query.trim() !== ''
-        ? t('countMatch', { shown: entries.length, total: list.length })
+        ? t('countMatch', { shown: listing.matched, total: list.length })
         : t('countAll', { count: list.length })
 
       return h('div', { className: 'dstoc', 'data-session-toc': '' },
@@ -454,7 +569,8 @@ window.__ModuleLoader__.load({
             h('span', null, sort === 'desc' ? t('newest') : t('oldest')),
             h('span', { 'aria-hidden': true }, sort === 'desc' ? '↓' : '↑')))),
         renderedList({
-          loaded, list, entries, activeTurn, jumping, jump, listRef, t, query,
+          loaded, list, groups: listing.groups, activeTurn, jumping, jump, listRef, t, searching: needle !== '',
+          expandedTurns, toggleGroup,
           clearFilters: () => { setQuery(''); setSort('desc') },
         }),
         h('footer', { className: 'dstoc-footer', role: 'status', 'aria-live': 'polite' },
@@ -463,7 +579,7 @@ window.__ModuleLoader__.load({
             : h('span', null, t('jumpHint'))))
     }
 
-    function renderedList({ loaded, list, entries, activeTurn, jumping, jump, listRef, t, query, clearFilters }) {
+    function renderedList({ loaded, list, groups, activeTurn, jumping, jump, listRef, t, searching, expandedTurns, toggleGroup, clearFilters }) {
       if (!loaded) {
         return h('div', { className: 'dstoc-empty', 'aria-busy': 'true' }, t('loading'))
       }
@@ -472,30 +588,75 @@ window.__ModuleLoader__.load({
           h('span', { className: 'dstoc-emptyMark' }, h(TocIcon, { style: { width: '28px', height: '28px' } })),
           h('span', null, t('empty')))
       }
-      if (entries.length === 0) {
+      if (groups.length === 0) {
         return h('div', { className: 'dstoc-empty' },
           h('span', { className: 'dstoc-emptyMark' }, h(TocIcon, { style: { width: '28px', height: '28px' } })),
           h('span', null, t('noResult')),
           h('button', { type: 'button', className: 'dstoc-link', onClick: clearFilters }, t('clearFilters')))
       }
+      const renderEntry = (item, child) => {
+        const { entry, index } = item
+        const rawPrompt = outlineTitle(entry)
+        const prompt = rawPrompt || t('untitled')
+        const answer = String(entry.response || '').trim()
+        const preview = answer || t('pendingAnswer')
+        const label = child
+          ? t('followUpRowLabel', { preview })
+          : t('rowLabel', { turn: entry.turn, prompt })
+        const selected = entry.turn === activeTurn
+        const busy = entry.turn === jumping
+        const itemClass = ['dstoc-item', child ? 'dstoc-itemChild' : '', busy ? 'dstoc-itemBusy' : ''].filter(Boolean).join(' ')
+        return h('li', { key: entry.turn },
+          h('button', {
+            type: 'button', className: itemClass,
+            'data-toc-turn': entry.turn, 'aria-current': selected ? 'location' : undefined,
+            'aria-busy': busy ? 'true' : undefined, title: child ? undefined : prompt,
+            'aria-label': label,
+            onClick: () => { void jump({ entry, index }) },
+          },
+          child ? null : h('span', { className: 'dstoc-itemTop' },
+            h('span', { className: 'dstoc-turn' }, String(entry.turn)),
+            h('span', { className: 'dstoc-prompt' }, prompt)),
+          h('span', { className: answer === '' ? 'dstoc-answer dstoc-answerPending' : 'dstoc-answer' }, preview)))
+      }
       return h('ol', { className: 'dstoc-list', ref: listRef, 'aria-label': t('title') },
-        entries.map(({ entry, index }) => {
-          const prompt = String(entry.prompt || '').trim()
+        groups.map(({ parent, parentMatched, children }) => {
+          const { entry, index } = parent
+          const prompt = outlineTitle(entry) || t('untitled')
           const answer = String(entry.response || '').trim()
           const selected = entry.turn === activeTurn
           const busy = entry.turn === jumping
-          return h('li', { key: entry.turn },
-            h('button', {
-              type: 'button', className: busy ? 'dstoc-item dstoc-itemBusy' : 'dstoc-item',
-              'data-toc-turn': entry.turn, 'aria-current': selected ? 'location' : undefined,
-              'aria-busy': busy ? 'true' : undefined, title: prompt || t('untitled'),
-              'aria-label': t('rowLabel', { turn: entry.turn }),
-              onClick: () => { void jump({ entry, index }) },
-            },
-            h('span', { className: 'dstoc-itemTop' },
-              h('span', { className: 'dstoc-turn' }, '#' + entry.turn),
-              h('span', { className: 'dstoc-prompt' }, prompt || t('untitled'))),
-            h('span', { className: answer === '' ? 'dstoc-answer dstoc-answerPending' : 'dstoc-answer' }, answer || t('pendingAnswer'))))
+          const hasChildren = children.length > 0
+          const showToggle = hasChildren && !searching
+          const open = hasChildren && (searching || expandedTurns.includes(entry.turn))
+          const groupActive = selected || children.some(item => item.entry.turn === activeTurn)
+          const childrenId = 'dstoc-followups-' + entry.turn
+          const toggleLabel = t(open ? 'collapseGroup' : 'expandGroup', { count: children.length })
+          const itemClass = ['dstoc-item', showToggle ? 'dstoc-itemHasChildren' : '',
+            searching && !parentMatched ? 'dstoc-itemContext' : '', busy ? 'dstoc-itemBusy' : ''].filter(Boolean).join(' ')
+          return h('li', { key: entry.turn, className: groupActive ? 'dstoc-group dstoc-groupActive' : 'dstoc-group' },
+            h('div', { className: 'dstoc-row' },
+              h('button', {
+                type: 'button', className: itemClass,
+                'data-toc-turn': entry.turn, 'aria-current': selected ? 'location' : undefined,
+                'aria-busy': busy ? 'true' : undefined, title: prompt,
+                'aria-label': t('rowLabel', { turn: entry.turn, prompt }),
+                onClick: () => { void jump({ entry, index }) },
+              },
+              h('span', { className: 'dstoc-itemTop' },
+                h('span', { className: 'dstoc-turn' }, String(entry.turn)),
+                h('span', { className: 'dstoc-prompt' }, prompt)),
+              h('span', { className: answer === '' ? 'dstoc-answer dstoc-answerPending' : 'dstoc-answer' }, answer || t('pendingAnswer'))),
+              showToggle ? h('button', {
+                type: 'button', className: 'dstoc-toggle', 'aria-expanded': open ? 'true' : 'false',
+                'aria-controls': childrenId, 'aria-label': toggleLabel, title: toggleLabel,
+                onClick: () => toggleGroup(entry.turn),
+              },
+              h('span', { className: 'dstoc-toggleCount' }, String(children.length)),
+              h('svg', { viewBox: '0 0 16 16', width: 10, height: 10, fill: 'none', 'aria-hidden': true },
+                h('path', { d: 'M6 3.5 10.5 8 6 12.5', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' }))) : null),
+            open ? h('ol', { id: childrenId, className: 'dstoc-children', 'aria-label': t('followUpsLabel', { turn: entry.turn }) },
+              children.map(item => renderEntry(item, true))) : null)
         }))
     }
 
