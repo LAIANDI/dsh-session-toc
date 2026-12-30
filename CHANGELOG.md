@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-30
 
 - Refreshed the right-sidebar outline with softly tinted cards, accent rails for the current turn, and plain numeric badges without a visible `#` prefix.
 - Tightened row density to keep more turns visible, added the count indicator and sort chip, and gave the footer hint its own quiet surface.

@@ -13,7 +13,7 @@
 | | |
 |---|---|
 | 插件包名 | `@laiandi/dsh-session-toc` |
-| 当前版本 | `0.1.0` |
+| 当前版本 | `0.2.0` |
 | 适用应用 | DeepSeek Harness 桌面端 |
 | 已验证环境 | Windows · DSH Desktop `2.0.29-next`（DSH Core `0.3.0-rc.3`） |
 | 权限与依赖 | 无运行时依赖，无网络请求，不写入浏览器存储 |
@@ -48,8 +48,8 @@
 验证过的 CLI 安装方式（适用于 CLI 管理的 `web` 等 profile，`pnpm` 需在 PATH 中）：
 
 ```powershell
-# v0.1.0 的 tarball URL；profile 名按实际配置替换
-dsh plugin --profile web add https://github.com/LAIANDI/dsh-session-toc/releases/download/v0.1.0/laiandi-dsh-session-toc-0.1.0.tgz
+# v0.2.0 的 tarball URL；profile 名按实际配置替换
+dsh plugin --profile web add https://github.com/LAIANDI/dsh-session-toc/releases/download/v0.2.0/laiandi-dsh-session-toc-0.2.0.tgz
 
 # 对 CLI 启动的 profile，下次启动时加载
 ```
